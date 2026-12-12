@@ -54,7 +54,7 @@ internal static class Importer
         if (Has("nameplate")) nameplate = Nameplate(Raw("nameplate"));
         if (Has("screw")) Screw(Raw("screw"));
         // Shown stretched to their place in the window; only their proportions matter.
-        if (Has("tag")) Plain("tag", Raw("tag"), 118);
+        if (Has("tag")) Plain("tag", Raw("tag"), 118, brighten: 1.28f); // dark enamel must read on it
         if (Has("window")) Plain("window", Raw("window"), 112);
         if (Has("tape")) Plain("tape", Raw("tape"), 520);
 
@@ -120,12 +120,20 @@ internal static class Importer
     }
 
     /// <summary>A part cut out and scaled to <paramref name="width"/> units, cropped to the object.</summary>
-    private static void Plain(string name, string path, double width)
+    private static void Plain(string name, string path, double width, float brighten = 1)
     {
-        var (cut, box) = CutOut(path);
+        var img = Img.Load(path);
+        var mask = Pixels.ObjectMask(img, KeyThreshold);
+        for (int i = 0; i < img.R.Length; i++)
+        {
+            img.R[i] = Math.Min(1, img.R[i] * brighten);
+            img.G[i] = Math.Min(1, img.G[i] * brighten);
+            img.B[i] = Math.Min(1, img.B[i] * brighten);
+        }
+        var box = Pixels.Bounds(mask, img.W, img.H);
         double scale = width / box.Width;
         double height = box.Height * scale;
-        Part(name, width, height, false, Placed(cut, box, scale, new Point(width / 2, height / 2)));
+        Part(name, width, height, false, Placed(Pixels.Cutout(img, mask).ToBitmap(), box, scale, new Point(width / 2, height / 2)));
     }
 
     private static void Screw(string path)
@@ -245,8 +253,10 @@ internal static class Importer
         elements.Add(Placed(cut, box, scale, emblemCenter));
 
         var off = Part("root_off", w, h, false, elements.ToArray());
-        // Brass does not glow itself: the light is a halo around the emblem.
-        Part("root_on", w, h, true, Blur(Tinted(off, w, h, Gray(0.55), 0.75), 7));
+        // Brass does not glow itself: the light is a halo behind the emblem (a wide soft one and a tight one).
+        Part("root_on", w, h, true,
+            Blur(Tinted(off, w, h, Gray(0.6), 1), 11),
+            Blur(Tinted(off, w, h, Gray(0.75), 1), 4));
         Part("root_shadow", w, h, false, Blur(Tinted(off, w, h, Colors.Black, 0.75), 3));
     }
 

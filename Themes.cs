@@ -269,6 +269,9 @@ public static class Themes
 
     // Decorations.
 
+    /// <summary>The build's own version, for the lettering on the panels.</summary>
+    private static string AppVersion => typeof(Themes).Assembly.GetName().Version?.ToString(3) ?? "";
+
     /// <summary>Four slotted screws in the frame corners.</summary>
     private static UIElement Screws(Color light, Color dark)
     {
@@ -400,7 +403,7 @@ public static class Themes
     private static IEnumerable<UIElement> MilitaryStencil()
     {
         yield return Text("SIGNAL TRAINER", 22, 16, "Bahnschrift", 27, "#E9E4C9", FontWeights.Bold, FontStretches.Condensed);
-        yield return Text("TYPE M-1     SER. 0451", 24, 52, "Bahnschrift", 14, "#C8C3A6", FontWeights.SemiBold, FontStretches.Condensed);
+        yield return Text($"TYPE M-1     VER. {AppVersion}", 24, 52, "Bahnschrift", 14, "#C8C3A6", FontWeights.SemiBold, FontStretches.Condensed);
         // Painted band along the top edge of the tree, like a panel stripe.
         var band = new Rectangle { Width = 120, Height = 6, Fill = Solid("#B8E9E4C9") };
         Canvas.SetLeft(band, 540);
@@ -445,7 +448,7 @@ public static class Themes
     private static IEnumerable<UIElement> CircuitSilkscreen()
     {
         yield return Text("MORSE-KB", 22, 16, "Consolas", 26, "#EEF2EA", FontWeights.Bold, FontStretches.Normal);
-        yield return Text("REV 1.0", 24, 52, "Consolas", 14, "#C9D6CC", FontWeights.Normal, FontStretches.Normal);
+        yield return Text($"REV {AppVersion}", 24, 52, "Consolas", 14, "#C9D6CC", FontWeights.Normal, FontStretches.Normal);
 
         // Copper under the solder mask: a few traces and vias in the empty corners.
         var copper = Solid("#1E7A4B");

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -78,24 +78,29 @@ public sealed class AppSettings
     }
 
     /// <summary>Restores every default except the window placement.</summary>
-    public void ResetToDefaults()
+    public void ResetToDefaults() => CopyFrom(new AppSettings());
+
+    /// <summary>A copy of the current values, so a reset can be undone.</summary>
+    public AppSettings Snapshot() => (AppSettings)MemberwiseClone();
+
+    /// <summary>Takes every value from <paramref name="other"/> except the window placement.</summary>
+    public void CopyFrom(AppSettings other)
     {
-        var d = new AppSettings();
-        Wpm = d.Wpm;
-        DahThresholdUnits = d.DahThresholdUnits;
-        LetterGapUnits = d.LetterGapUnits;
-        WordGapUnits = d.WordGapUnits;
-        AutoWordSpace = d.AutoWordSpace;
-        KeyerKey = d.KeyerKey;
-        SendToApp = d.SendToApp;
-        UpperCase = d.UpperCase;
-        SendAsKeystrokes = d.SendAsKeystrokes;
-        SidetoneEnabled = d.SidetoneEnabled;
-        SidetoneFrequency = d.SidetoneFrequency;
-        SidetoneVolume = d.SidetoneVolume;
-        WindowOpacity = d.WindowOpacity;
-        ThemeId = d.ThemeId;
-        EnabledOnStartup = d.EnabledOnStartup;
+        Wpm = other.Wpm;
+        DahThresholdUnits = other.DahThresholdUnits;
+        LetterGapUnits = other.LetterGapUnits;
+        WordGapUnits = other.WordGapUnits;
+        AutoWordSpace = other.AutoWordSpace;
+        KeyerKey = other.KeyerKey;
+        SendToApp = other.SendToApp;
+        UpperCase = other.UpperCase;
+        SendAsKeystrokes = other.SendAsKeystrokes;
+        SidetoneEnabled = other.SidetoneEnabled;
+        SidetoneFrequency = other.SidetoneFrequency;
+        SidetoneVolume = other.SidetoneVolume;
+        WindowOpacity = other.WindowOpacity;
+        ThemeId = other.ThemeId;
+        EnabledOnStartup = other.EnabledOnStartup;
     }
 
     private void Normalize()

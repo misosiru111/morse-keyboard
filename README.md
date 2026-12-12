@@ -131,6 +131,7 @@ dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=
 | `ToneGenerator.cs` | サイドトーン（NAudio） |
 | `TreeWindow.xaml` / `MorseTreeCanvas.cs` / `DigitPanel.cs` | 最前面のツリー表示 |
 | `EngravedText.cs` | 彫り込み風の文字 |
+| `Motion.cs` | 文字が確定したときの光の消え方（Windows のアニメーション設定に従う） |
 | `SettingsWindow.xaml` / `AppSettings.cs` | 設定画面と保存 |
 | `TrayIcon.cs` | タスクトレイのアイコン |
 | `Theme.cs` / `Themes.cs` / `Textures.cs` | デザインの定義と、木目などの背景をコードで生成する処理 |

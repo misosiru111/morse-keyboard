@@ -28,6 +28,8 @@ public partial class TreeWindow : Window
     private Brush _errorInk = Brushes.DarkRed;
     private readonly DropShadowEffect _candidateGlow = new() { ShadowDepth = 0, BlurRadius = 26, Opacity = 1 };
 
+    private bool _keying; // a press is down or a letter is being entered
+
     // The last finished letter stays in the status strip until the next press.
     private string _lastCode = "";
     private char? _lastLetter;
@@ -67,7 +69,9 @@ public partial class TreeWindow : Window
         Tree.Render(code, pending, decoder.IsKeyDown, invalid);
         Digits.Render(code, pending, invalid);
 
-        if (code.Length == 0 && pending is null)
+        _keying = code.Length > 0 || pending is not null;
+        UpdateHint();
+        if (!_keying)
         {
             ShowLast();
             return;
@@ -108,6 +112,7 @@ public partial class TreeWindow : Window
         _lastCode = code;
         _lastLetter = null;
         Tree.Flash(code, success: false);
+        UpdateHint();
     }
 
     /// <summary>Adds a typed character to the history line (null just redraws it).</summary>
@@ -126,20 +131,40 @@ public partial class TreeWindow : Window
         if (_history.Length > 0)
             HistoryText.Inlines.Add(new Run(_history[^1].ToString()) { Foreground = OnTape ? _ink : _theme.HistoryBright });
         HistoryText.Inlines.Add(new Run("▏") { Foreground = OnTape ? _faintInk : _theme.Path.Brush });
+        UpdateHint();
     }
 
     public void SetEnabled(bool on)
     {
         StatusText.Text = on ? "ON" : "OFF";
         StatusDot.Fill = on ? _theme.Success.Brush : Palette.OffBrush;
-        ContentRoot.Opacity = on ? 1.0 : 0.4;
+        // The strip stays readable while off, since it says how to resume.
+        Tree.Opacity = Digits.Opacity = on ? 1.0 : 0.4;
+        UpdateHint();
+    }
+
+    /// <summary>Shows what to do instead of an empty strip: how to resume while off, how to key before anything is typed.</summary>
+    private void UpdateHint()
+    {
+        bool off = StatusText.Text == "OFF";
+        bool untouched = _history.Length == 0 && _lastCode.Length == 0 && !_keying;
+
+        HintText.Text = off
+            ? "モールス入力は OFF です\nCtrl + Alt + M で再開します"
+            : $"{_settings.KeyerKey.DisplayName()} で打ちます\n短く押すと ・　長く押すと －";
+        HintText.Foreground = OnTape ? _ink : _theme.HistoryBright;
+        HintText.Visibility = off || untouched ? Visibility.Visible : Visibility.Hidden;
+        Readout.Visibility = off || untouched ? Visibility.Hidden : Visibility.Visible;
+        CandidateText.Visibility = off ? Visibility.Hidden : Visibility.Visible;
     }
 
     public void ApplySettings()
     {
         Opacity = _settings.WindowOpacity;
-        SpeedText.Text = $"{_settings.Wpm} WPM · 電鍵 {_settings.KeyerKey.DisplayName()}";
+        SpeedText.Text = $"{_settings.Wpm} WPM";
+        KeyCapText.Text = _settings.KeyerKey.DisplayName();
         PracticeBadge.Visibility = _settings.SendToApp ? Visibility.Collapsed : Visibility.Visible;
+        UpdateHint();
     }
 
     public string ThemeId => _theme.Id;
@@ -160,13 +185,20 @@ public partial class TreeWindow : Window
             : theme.FrameOverlay?.Invoke();
 
         HeaderLeft.Margin = new Thickness(theme.HeaderInset, 0, 0, 0);
-        HeaderRight.Margin = new Thickness(0, 0, theme.HeaderInset - 4, 0);
+        ActionChip.Margin = new Thickness(0, 0, theme.HeaderInset - 2, 0);
         ToggleButton.Background = theme.PillBackground;
         ToggleButton.BorderBrush = theme.PillBorder;
         ToggleButton.Foreground = theme.PillText;
-        SpeedText.Foreground = theme.HeaderText;
-        SettingsButton.Foreground = theme.HeaderText;
-        HideButton.Foreground = theme.HeaderText;
+        foreach (var chip in new[] { InfoChip, ActionChip, PracticeBadge })
+        {
+            chip.Background = theme.PillBackground;
+            chip.BorderBrush = theme.PillBorder;
+        }
+        KeyCap.BorderBrush = theme.PillBorder;
+        foreach (var text in new[] { SpeedText, KeyCapText, PracticeText })
+            text.Foreground = theme.PillText;
+        SettingsButton.Foreground = theme.PillText;
+        HideButton.Foreground = theme.PillText;
 
         Strip.BorderBrush = theme.StripBorder;
         Strip.CornerRadius = new CornerRadius(theme.StripCorner);

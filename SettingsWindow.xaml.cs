@@ -11,12 +11,18 @@ public partial class SettingsWindow : Window
     private readonly AppSettings _settings;
     private readonly Action _changed;
     private bool _ready;
+    private AppSettings? _beforeReset; // set while a reset can still be undone
 
     public SettingsWindow(AppSettings settings, Action changed)
     {
         _settings = settings;
         _changed = changed;
         InitializeComponent();
+#pragma warning disable WPF0001 // the Fluent theme API is still marked experimental
+        ThemeMode = ThemeMode.Dark;
+#pragma warning restore WPF0001
+        // On small or scaled-up screens the content scrolls and the buttons stay reachable.
+        MaxHeight = SystemParameters.WorkArea.Height - 16;
         foreach (var key in Enum.GetValues<KeyerKey>())
             KeyerCombo.Items.Add(new ComboBoxItem { Content = key.DisplayName(), Tag = key });
         foreach (var theme in Themes.All)
@@ -83,6 +89,7 @@ public partial class SettingsWindow : Window
             _settings.ThemeId = themeId;
         _settings.EnabledOnStartup = StartEnabledCheck.IsChecked == true;
 
+        ForgetUndo();
         UpdateTexts();
         _changed();
     }
@@ -97,16 +104,39 @@ public partial class SettingsWindow : Window
         VolumeText.Text = $"{_settings.SidetoneVolume * 100:0}%";
         OpacityText.Text = $"{_settings.WindowOpacity * 100:0}%";
         AutoSpaceCheck.IsEnabled = !_settings.SendAsKeystrokes;
+        SidetonePanel.IsEnabled = _settings.SidetoneEnabled;
         TimingSummary.Text =
-            $"短点 {_settings.UnitMs:0} ms ／ {_settings.DahThresholdMs:0} ms 以上で長点 ／ " +
-            $"{_settings.LetterGapMs:0} ms 離すと文字確定 ／ {_settings.WordGapMs:0} ms 離すと空白";
+            $"短点は {_settings.UnitMs:0} ms。{_settings.DahThresholdMs:0} ms 以上押すと長点、" +
+            $"{_settings.LetterGapMs:0} ms 離すと文字が確定、{_settings.WordGapMs:0} ms 離すと空白が入ります。";
+        KeyerHelp.Text = "ON / OFF は Ctrl + Alt + M で切り替えます。" + _settings.KeyerKey switch
+        {
+            KeyerKey.RightCtrl => "右Ctrl は電鍵になるので、左側の Ctrl を使ってください。",
+            KeyerKey.Space => "Shift・Ctrl・Alt と一緒に押せば、ふだんのスペースになります。",
+            _ => "",
+        };
     }
 
     private void Reset_Click(object sender, RoutedEventArgs e)
     {
-        _settings.ResetToDefaults();
+        if (_beforeReset is { } previous)
+        {
+            _settings.CopyFrom(previous);
+            ForgetUndo();
+        }
+        else
+        {
+            _beforeReset = _settings.Snapshot();
+            _settings.ResetToDefaults();
+            ResetButton.Content = "元に戻す";
+        }
         LoadValues();
         _changed();
+    }
+
+    private void ForgetUndo()
+    {
+        _beforeReset = null;
+        ResetButton.Content = "初期値に戻す";
     }
 
     private void Close_Click(object sender, RoutedEventArgs e) => Close();

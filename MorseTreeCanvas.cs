@@ -102,8 +102,6 @@ public sealed class MorseTreeCanvas : Canvas
         new("-...", 266, 715, Side.Left),   // B
     };
 
-    private static readonly Duration FlashDuration = TimeSpan.FromMilliseconds(750);
-
     private readonly List<Node> _nodes = new();
     private Node _root = new("", null);
     private Dictionary<Look, LookStyle> _styles = new();
@@ -281,13 +279,13 @@ public sealed class MorseTreeCanvas : Canvas
             foreach (var light in node.Lights)
             {
                 light.Opacity = 0;
-                light.BeginAnimation(OpacityProperty, Fade());
+                light.BeginAnimation(OpacityProperty, Motion.FadeOut());
             }
             if (node.LabelBrush is { } label)
             {
                 label.Color = _theme.LabelIdle;
                 label.BeginAnimation(SolidColorBrush.ColorProperty,
-                    new ColorAnimation(_styles[look].Spec.Color, _theme.LabelIdle, FlashDuration) { FillBehavior = FillBehavior.Stop });
+                    Motion.Cool(_styles[look].Spec.Color, _theme.LabelIdle));
             }
         }
     }
@@ -323,6 +321,15 @@ public sealed class MorseTreeCanvas : Canvas
         if (_assets?.Get("root_shadow") is { } shadow)
             shadows.Add(PlaceImage(shadow, RootArtCenter + _assets.OffsetOf("root_shadow")));
 
+        var glowArt = _assets?.Get("root_on");
+        if (glowArt is not null)
+        {
+            // Art glows from behind the emblem, so the emblem stays readable while lit.
+            var image = PlaceImage(glowArt, RootArtCenter + _assets!.OffsetOf("root_on"));
+            _root.Painters.Add(look => image.Source = LitArt("root_on", glowArt, look));
+            AddLight(_root, roots, image);
+        }
+
         if (_assets?.Get("root_off") is { } offArt)
         {
             roots.Add(PlaceImage(offArt, RootArtCenter + _assets.OffsetOf("root_off")));
@@ -338,13 +345,7 @@ public sealed class MorseTreeCanvas : Canvas
             roots.Add(rootBase);
         }
 
-        if (_assets?.Get("root_on") is { } onArt)
-        {
-            var image = PlaceImage(onArt, RootArtCenter + _assets.OffsetOf("root_on"));
-            _root.Painters.Add(look => image.Source = LitArt("root_on", onArt, look));
-            AddLight(_root, roots, image);
-        }
-        else
+        if (glowArt is null)
         {
             var geometry = Geometry.Parse(theme.RootGeometry);
             geometry.Freeze();
@@ -422,12 +423,6 @@ public sealed class MorseTreeCanvas : Canvas
         }
         return rect;
     }
-
-    private static DoubleAnimation Fade() => new(1, 0, FlashDuration)
-    {
-        FillBehavior = FillBehavior.Stop,
-        EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseIn },
-    };
 
     private static Shape MakeShape(Point center, bool dah, Size half, double corner)
     {

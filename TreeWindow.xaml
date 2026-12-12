@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:MorseKeyboard"
         Title="Morse Keyboard"
-        Width="350" Height="570" MinWidth="200" MinHeight="260"
+        Width="350" Height="570" MinWidth="320" MinHeight="480"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         ResizeMode="CanResizeWithGrip" Topmost="True" ShowInTaskbar="False" ShowActivated="False"
         UseLayoutRounding="True">
@@ -22,34 +22,44 @@
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
-            <!-- Header -->
+            <!-- Header. Text sits on the theme's own chips so it reads on any background. -->
             <StackPanel x:Name="HeaderLeft" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
                 <Button x:Name="ToggleButton" Style="{StaticResource PillButton}" Click="Toggle_Click"
-                        ToolTip="モールス入力 ON/OFF (Ctrl+Alt+M)">
+                        AutomationProperties.Name="モールス入力の ON / OFF" ToolTip="モールス入力 ON/OFF (Ctrl+Alt+M)">
                     <StackPanel Orientation="Horizontal">
                         <Ellipse x:Name="StatusDot" Width="8" Height="8" Margin="0,0,6,0" VerticalAlignment="Center" />
                         <TextBlock x:Name="StatusText" Text="ON" FontWeight="SemiBold" />
                     </StackPanel>
                 </Button>
-                <TextBlock x:Name="SpeedText" FontSize="12" Margin="10,0,0,0"
-                           VerticalAlignment="Center" />
-                <Border x:Name="PracticeBadge" Background="#2A3A4A" CornerRadius="8" Padding="7,1"
-                        Margin="8,0,0,0" VerticalAlignment="Center"
-                        ToolTip="前面のアプリには入力しません（設定で切り替え）">
-                    <TextBlock Text="練習" Foreground="#9FD8FF" FontSize="11" />
+                <Border x:Name="InfoChip" CornerRadius="11" BorderThickness="1" Padding="9,2,4,2" Margin="6,0,0,0"
+                        VerticalAlignment="Center" ToolTip="打つ速度と、電鍵にしているキー">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock x:Name="SpeedText" FontSize="12" VerticalAlignment="Center" />
+                        <Border x:Name="KeyCap" CornerRadius="4" BorderThickness="1,1,1,2" Padding="6,0" Margin="8,0,0,0">
+                            <TextBlock x:Name="KeyCapText" FontSize="11" />
+                        </Border>
+                    </StackPanel>
+                </Border>
+                <Border x:Name="PracticeBadge" CornerRadius="11" BorderThickness="1" Padding="8,2" Margin="6,0,0,0"
+                        VerticalAlignment="Center" ToolTip="前面のアプリには入力しません（設定で切り替え）">
+                    <TextBlock x:Name="PracticeText" Text="練習" FontSize="12" />
                 </Border>
             </StackPanel>
-            <StackPanel x:Name="HeaderRight" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,6,0">
-                <Button x:Name="SettingsButton" Style="{StaticResource IconButton}" Content="&#xE713;" Click="Settings_Click" ToolTip="設定" />
-                <Button x:Name="HideButton" Style="{StaticResource IconButton}" Content="&#xE921;" Click="Hide_Click"
-                        ToolTip="隠す（タスクトレイのアイコンで再表示）" />
-            </StackPanel>
+            <Border x:Name="ActionChip" CornerRadius="11" BorderThickness="1" HorizontalAlignment="Right"
+                    VerticalAlignment="Center" Margin="0,0,8,0">
+                <StackPanel Orientation="Horizontal">
+                    <Button x:Name="SettingsButton" Style="{StaticResource IconButton}" Content="&#xE713;" Click="Settings_Click"
+                            Height="24" AutomationProperties.Name="設定" ToolTip="設定" />
+                    <Button x:Name="HideButton" Style="{StaticResource IconButton}" Content="&#xE921;" Click="Hide_Click"
+                            Height="24" AutomationProperties.Name="ウィンドウを隠す" ToolTip="隠す（タスクトレイのアイコンで再表示）" />
+                </StackPanel>
+            </Border>
 
             <!-- Everything below scales with the window. -->
             <Viewbox Grid.Row="1" Stretch="Uniform" VerticalAlignment="Top" Margin="10,0,10,14">
                 <StackPanel x:Name="ContentRoot" Width="680" IsHitTestVisible="False">
                     <local:MorseTreeCanvas x:Name="Tree" />
-                    <local:DigitPanel x:Name="Digits" Margin="0,4,0,0" />
+                    <local:DigitPanel x:Name="Digits" Margin="0,18,0,0" />
 
                     <!-- Current code, candidate letter, and what has been typed.
                          Panel style: one bordered box. Tape style: paper tape on the left, a glass window on the right. -->
@@ -60,10 +70,15 @@
                                 <ColumnDefinition x:Name="WindowColumn" Width="110" />
                             </Grid.ColumnDefinitions>
                             <Border x:Name="Tape">
-                                <StackPanel VerticalAlignment="Center">
-                                    <StackPanel x:Name="CodeSymbols" Orientation="Horizontal" Height="36" />
-                                    <TextBlock x:Name="HistoryText" FontSize="28" Margin="0,12,0,0" />
-                                </StackPanel>
+                                <Grid>
+                                    <StackPanel x:Name="Readout" VerticalAlignment="Center">
+                                        <StackPanel x:Name="CodeSymbols" Orientation="Horizontal" Height="36" />
+                                        <TextBlock x:Name="HistoryText" FontSize="28" Margin="0,12,0,0" />
+                                    </StackPanel>
+                                    <!-- How to start (nothing typed yet) or how to resume (input off). -->
+                                    <TextBlock x:Name="HintText" FontSize="25" LineHeight="40" TextWrapping="Wrap"
+                                               VerticalAlignment="Center" />
+                                </Grid>
                             </Border>
                             <Grid Grid.Column="1">
                                 <ContentControl x:Name="WindowArt" Focusable="False" />

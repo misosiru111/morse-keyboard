@@ -29,8 +29,6 @@ public sealed class DigitPanel : UniformGrid
 
     private const double TagWidth = 118;
 
-    private static readonly Duration FlashDuration = TimeSpan.FromMilliseconds(750);
-
     /// <summary>Engraving for tags when the theme has no nameplate engraving.</summary>
     private static readonly Engraving DefaultTagEngraving = new(1.0, Color.FromArgb(0x70, 0, 0, 0),
         Color.FromArgb(0x60, 0xE8, 0xC8, 0x8A), Color.FromArgb(0xD8, 0xFF, 0xF4, 0xD2));
@@ -73,7 +71,7 @@ public sealed class DigitPanel : UniformGrid
             bool probeMatch = codeMatch && chip.Code.StartsWith(probe, StringComparison.Ordinal);
 
             // Brass tags stay readable when dimmed less.
-            chip.Root.Opacity = probe.Length == 0 || probeMatch ? 1 : codeMatch ? 0.6 : tags ? 0.45 : 0.28;
+            chip.Root.Opacity = probe.Length == 0 || probeMatch ? 1 : codeMatch ? 0.7 : tags ? 0.6 : 0.28;
 
             for (int i = 0; i < chip.Symbols.Length; i++)
             {
@@ -122,9 +120,9 @@ public sealed class DigitPanel : UniformGrid
         chip.BorderBrush.Color = _theme.ChipBorderIdle;
         chip.LabelBrush.Color = chip.LabelIdle;
         chip.BorderBrush.BeginAnimation(SolidColorBrush.ColorProperty,
-            new ColorAnimation(_theme.Success.Color, _theme.ChipBorderIdle, FlashDuration) { FillBehavior = FillBehavior.Stop });
+            Motion.Cool(_theme.Success.Color, _theme.ChipBorderIdle));
         chip.LabelBrush.BeginAnimation(SolidColorBrush.ColorProperty,
-            new ColorAnimation(_theme.Success.Color, chip.LabelIdle, FlashDuration) { FillBehavior = FillBehavior.Stop });
+            Motion.Cool(_theme.Success.Color, chip.LabelIdle));
     }
 
     private Chip BuildChip(char digit, string code)
