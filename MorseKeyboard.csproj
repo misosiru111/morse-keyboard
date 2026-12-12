@@ -10,7 +10,7 @@
     <RootNamespace>MorseKeyboard</RootNamespace>
     <AssemblyName>MorseKeyboard</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>0.1.0</Version>
+    <Version>0.1.1</Version>
     <!-- WFO0003 wants WinForms-style DPI config; this is a WPF app (WinForms only supplies the tray icon),
          so per-monitor DPI stays in app.manifest. -->
     <NoWarn>$(NoWarn);WFO0003</NoWarn>
